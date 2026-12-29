@@ -1,0 +1,528 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 1. Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // 2. Hardened Global Primitives
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidShareId(id) {
+      return id is string && id.size() >= 32 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isBootstrappedAdmin() {
+      return isVerified() && request.auth.token.email.lower() == 'youssefhanysamir61@gmail.com';
+    }
+
+    function isAdmin() {
+      return isBootstrappedAdmin() || (
+        isVerified() &&
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    // 3. Entity Validation Blueprints
+    function isValidStation(data) {
+      return data.keys().hasAll([
+          'name',
+          'lat',
+          'lng',
+          'fuelTypes',
+          'hasPhoto',
+          'isActive',
+          'authorUid',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'name',
+          'lat',
+          'lng',
+          'address',
+          'fuelTypes',
+          'notes',
+          'hasPhoto',
+          'isActive',
+          'authorUid',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.name is string &&
+        data.name.size() >= 1 &&
+        data.name.size() <= 120 &&
+        data.lat is number &&
+        data.lat >= 16.38 &&
+        data.lat <= 32.16 &&
+        data.lng is number &&
+        data.lng >= 34.49 &&
+        data.lng <= 55.67 &&
+        (!('address' in data) || (data.address is string && data.address.size() <= 240)) &&
+        (!('notes' in data) || (data.notes is string && data.notes.size() <= 240)) &&
+        data.fuelTypes is list &&
+        data.fuelTypes.size() >= 1 &&
+        data.fuelTypes.size() <= 8 &&
+        data.fuelTypes[0] is string &&
+        data.fuelTypes[0].size() >= 1 &&
+        data.fuelTypes[0].size() <= 30 &&
+        data.hasPhoto is bool &&
+        data.isActive is bool &&
+        isValidId(data.authorUid) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidStationPhoto(data, stationId) {
+      return data.keys().hasAll([
+          'stationId',
+          'imageUrl',
+          'isActive',
+          'authorUid',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'stationId',
+          'imageUrl',
+          'isActive',
+          'authorUid',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        isValidId(data.stationId) &&
+        data.stationId == stationId &&
+        data.imageUrl is string &&
+        data.imageUrl.size() >= 1 &&
+        data.imageUrl.size() <= 160000 &&
+        data.isActive is bool &&
+        isValidId(data.authorUid) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidStationAd(data) {
+      return data.keys().hasAll([
+          'stationId',
+          'title',
+          'isActive',
+          'authorUid',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'stationId',
+          'title',
+          'description',
+          'imageUrl',
+          'isActive',
+          'authorUid',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        isValidId(data.stationId) &&
+        data.title is string &&
+        data.title.size() >= 1 &&
+        data.title.size() <= 120 &&
+        (!('description' in data) || (data.description is string && data.description.size() <= 500)) &&
+        (!('imageUrl' in data) || (data.imageUrl is string && data.imageUrl.size() >= 1 && data.imageUrl.size() <= 160000)) &&
+        data.isActive is bool &&
+        isValidId(data.authorUid) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidSponsoredAd(data) {
+      return data.keys().hasAll([
+          'mediaType',
+          'mediaUrl',
+          'isActive',
+          'authorUid',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'mediaType',
+          'mediaUrl',
+          'title',
+          'isActive',
+          'authorUid',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.mediaType in ['image', 'video'] &&
+        data.mediaUrl is string &&
+        data.mediaUrl.size() >= 1 &&
+        data.mediaUrl.size() <= 160000 &&
+        (
+          data.mediaUrl.matches('^https://.*') ||
+          (data.mediaType == 'image' && data.mediaUrl.matches('^data:image/(jpeg|jpg|png|webp);base64,.*'))
+        ) &&
+        (!('title' in data) || (data.title is string && data.title.size() <= 120)) &&
+        data.isActive is bool &&
+        isValidId(data.authorUid) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidAdminRecord(data) {
+      return data.keys().hasAll(['email', 'role', 'createdAt']) &&
+        data.keys().hasOnly(['email', 'role', 'createdAt']) &&
+        data.email is string &&
+        data.email.size() >= 3 &&
+        data.email.size() <= 160 &&
+        data.role == 'admin' &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidLiveShare(data) {
+      return data.keys().hasAll([
+          'lat',
+          'lng',
+          'accuracy',
+          'durationMode',
+          'isActive',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'lat',
+          'lng',
+          'accuracy',
+          'heading',
+          'speedKmh',
+          'durationMode',
+          'isActive',
+          'expiresAt',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.lat is number &&
+        data.lat >= -90 &&
+        data.lat <= 90 &&
+        data.lng is number &&
+        data.lng >= -180 &&
+        data.lng <= 180 &&
+        data.accuracy is number &&
+        data.accuracy >= 0 &&
+        data.accuracy <= 50000 &&
+        (!('heading' in data) || data.heading == null || (data.heading is number && data.heading >= 0 && data.heading <= 360)) &&
+        (!('speedKmh' in data) || data.speedKmh == null || (data.speedKmh is number && data.speedKmh >= 0 && data.speedKmh <= 500)) &&
+        data.durationMode in ['15m', '1h', '3h', 'manual'] &&
+        data.isActive is bool &&
+        (!('expiresAt' in data) || data.expiresAt == null || data.expiresAt is timestamp) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidLiveShareControl(data) {
+      return data.keys().hasAll(['ownerKey', 'nonce', 'proof', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['ownerKey', 'nonce', 'proof', 'createdAt', 'updatedAt']) &&
+        data.ownerKey is string &&
+        data.ownerKey.size() >= 32 &&
+        data.ownerKey.size() <= 128 &&
+        data.ownerKey.matches('^[a-zA-Z0-9_\\-]+$') &&
+        data.nonce is string &&
+        data.nonce.size() >= 16 &&
+        data.nonce.size() <= 64 &&
+        data.nonce.matches('^[a-zA-Z0-9_\\-]+$') &&
+        data.proof is string &&
+        data.proof.size() == 64 &&
+        data.proof.matches('^[a-f0-9]{64}$') &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isLiveShareUnexpired(data) {
+      return !('expiresAt' in data) || data.expiresAt == null || request.time < data.expiresAt;
+    }
+
+    function isValidSpeedRadar(data) {
+      return data.keys().hasAll([
+          'lat',
+          'lng',
+          'speedLimitKmh',
+          'recommendedSpeedKmh',
+          'isActive',
+          'authorUid',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'label',
+          'lat',
+          'lng',
+          'speedLimitKmh',
+          'recommendedSpeedKmh',
+          'isActive',
+          'authorUid',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        (!('label' in data) || (data.label is string && data.label.size() <= 120)) &&
+        data.lat is number &&
+        data.lat >= -90 &&
+        data.lat <= 90 &&
+        data.lng is number &&
+        data.lng >= -180 &&
+        data.lng <= 180 &&
+        data.speedLimitKmh is number &&
+        data.speedLimitKmh >= 20 &&
+        data.speedLimitKmh <= 180 &&
+        data.recommendedSpeedKmh is number &&
+        data.recommendedSpeedKmh >= 15 &&
+        data.recommendedSpeedKmh <= 175 &&
+        data.isActive is bool &&
+        isValidId(data.authorUid) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    // 4. Collection Rules
+    match /stations/{stationId} {
+      allow get: if isValidId(stationId) && (existing().isActive == true || isAdmin());
+      allow list: if resource.data.isActive == true || isAdmin();
+
+      allow create: if isAdmin() &&
+        isValidId(stationId) &&
+        isValidStation(incoming()) &&
+        incoming().authorUid == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+
+      allow update: if isAdmin() &&
+        isValidId(stationId) &&
+        isValidStation(incoming()) &&
+        incoming().authorUid == existing().authorUid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'name',
+          'lat',
+          'lng',
+          'address',
+          'fuelTypes',
+          'notes',
+          'hasPhoto',
+          'isActive',
+          'updatedAt'
+        ]);
+
+      allow delete: if isAdmin() && isValidId(stationId);
+    }
+
+    match /stationPhotos/{stationId} {
+      allow get: if isValidId(stationId) && (existing().isActive == true || isAdmin());
+      allow list: if resource.data.isActive == true || isAdmin();
+
+      allow create: if isAdmin() &&
+        isValidId(stationId) &&
+        isValidStationPhoto(incoming(), stationId) &&
+        incoming().authorUid == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        exists(/databases/$(database)/documents/stations/$(stationId));
+
+      allow update: if isAdmin() &&
+        isValidId(stationId) &&
+        isValidStationPhoto(incoming(), stationId) &&
+        incoming().authorUid == existing().authorUid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'imageUrl',
+          'isActive',
+          'updatedAt'
+        ]);
+
+      allow delete: if isAdmin() && isValidId(stationId);
+    }
+
+    match /stationAds/{adId} {
+      allow get: if isValidId(adId) && (existing().isActive == true || isAdmin());
+      allow list: if resource.data.isActive == true || isAdmin();
+
+      allow create: if isAdmin() &&
+        isValidId(adId) &&
+        isValidStationAd(incoming()) &&
+        incoming().authorUid == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        exists(/databases/$(database)/documents/stations/$(incoming().stationId));
+
+      allow update: if isAdmin() &&
+        isValidId(adId) &&
+        isValidStationAd(incoming()) &&
+        incoming().stationId == existing().stationId &&
+        incoming().authorUid == existing().authorUid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'title',
+          'description',
+          'imageUrl',
+          'isActive',
+          'updatedAt'
+        ]);
+
+      allow delete: if isAdmin() && isValidId(adId);
+    }
+
+    match /sponsoredAds/{adId} {
+      allow get: if isValidId(adId) && (resource == null || existing().isActive == true || isAdmin());
+      allow list: if resource.data.isActive == true || isAdmin();
+
+      allow create: if isAdmin() &&
+        isValidId(adId) &&
+        isValidSponsoredAd(incoming()) &&
+        incoming().authorUid == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+
+      allow update: if isAdmin() &&
+        isValidId(adId) &&
+        isValidSponsoredAd(incoming()) &&
+        incoming().authorUid == existing().authorUid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'mediaType',
+          'mediaUrl',
+          'title',
+          'isActive',
+          'updatedAt'
+        ]);
+
+      allow delete: if isAdmin() && isValidId(adId);
+    }
+
+    match /admins/{adminId} {
+      allow get: if isValidId(adminId) && isAdmin();
+      allow list: if isAdmin();
+
+      allow create: if isAdmin() &&
+        isValidId(adminId) &&
+        isValidAdminRecord(incoming()) &&
+        incoming().createdAt == request.time;
+
+      allow update: if false;
+      allow delete: if isAdmin() && isValidId(adminId) && adminId != request.auth.uid;
+    }
+
+    match /liveShares/{shareId} {
+      allow list: if false;
+      allow get: if isValidShareId(shareId) &&
+        existing().isActive == true &&
+        isLiveShareUnexpired(existing());
+
+      allow create: if isValidShareId(shareId) &&
+        isValidLiveShare(incoming()) &&
+        incoming().isActive == true &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        (incoming().durationMode == 'manual' || (
+          'expiresAt' in incoming() &&
+          incoming().expiresAt is timestamp &&
+          incoming().expiresAt > request.time &&
+          incoming().expiresAt <= request.time + duration.value(4, 'h')
+        )) &&
+        existsAfter(/databases/$(database)/documents/liveShareControls/$(shareId)) &&
+        getAfter(/databases/$(database)/documents/liveShareControls/$(shareId)).data.updatedAt == request.time;
+
+      allow update: if isValidShareId(shareId) &&
+        isValidLiveShare(incoming()) &&
+        existing().isActive == true &&
+        (incoming().isActive == false || isLiveShareUnexpired(existing())) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'lat',
+          'lng',
+          'accuracy',
+          'heading',
+          'speedKmh',
+          'isActive',
+          'updatedAt'
+        ]) &&
+        existsAfter(/databases/$(database)/documents/liveShareControls/$(shareId)) &&
+        getAfter(/databases/$(database)/documents/liveShareControls/$(shareId)).data.updatedAt == request.time;
+
+      allow delete: if false;
+    }
+
+    match /liveShareControls/{shareId} {
+      allow get, list: if false;
+
+      allow create: if isValidShareId(shareId) &&
+        isValidLiveShareControl(incoming()) &&
+        incoming().proof == hashing.sha256((incoming().ownerKey + ':' + incoming().nonce).toUtf8()).toHexString().lower() &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        !exists(/databases/$(database)/documents/liveShares/$(shareId)) &&
+        existsAfter(/databases/$(database)/documents/liveShares/$(shareId));
+
+      allow update: if isValidShareId(shareId) &&
+        isValidLiveShareControl(incoming()) &&
+        incoming().ownerKey == existing().ownerKey &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().nonce != existing().nonce &&
+        incoming().proof == hashing.sha256((existing().ownerKey + ':' + incoming().nonce).toUtf8()).toHexString().lower() &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['nonce', 'proof', 'updatedAt']) &&
+        existsAfter(/databases/$(database)/documents/liveShares/$(shareId)) &&
+        getAfter(/databases/$(database)/documents/liveShares/$(shareId)).data.updatedAt == request.time;
+
+      allow delete: if false;
+    }
+
+    match /speedRadars/{radarId} {
+      allow get: if isValidId(radarId) && (existing().isActive == true || isAdmin());
+      allow list: if resource.data.isActive == true || isAdmin();
+
+      allow create: if isAdmin() &&
+        isValidId(radarId) &&
+        isValidSpeedRadar(incoming()) &&
+        incoming().authorUid == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+
+      allow update: if isAdmin() &&
+        isValidId(radarId) &&
+        isValidSpeedRadar(incoming()) &&
+        incoming().authorUid == existing().authorUid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'label',
+          'lat',
+          'lng',
+          'speedLimitKmh',
+          'recommendedSpeedKmh',
+          'isActive',
+          'updatedAt'
+        ]);
+
+      allow delete: if isAdmin() && isValidId(radarId);
+    }
+  }
+}

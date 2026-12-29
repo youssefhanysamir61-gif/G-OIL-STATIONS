@@ -1,0 +1,6 @@
+{
+  "name": "دليل محطاتي GPS",
+  "description": "خريطة خاصة لعرض محطات البنزين التي تضيفها بنفسك فقط، مع توجيه ومتابعة GPS حية لحظة بلحظة حتى الوصول.",
+  "requestFramePermissions": ["geolocation"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

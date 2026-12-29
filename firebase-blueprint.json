@@ -1,0 +1,452 @@
+{
+  "entities": {
+    "GasStation": {
+      "title": "GasStation",
+      "description": "A Saudi Arabia gas station added and managed by an administrator for driver GPS navigation.",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "Custom display name shown above the gas station pin on the map.",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "lat": {
+          "type": "number",
+          "description": "Latitude within Saudi Arabia boundaries (16.38 to 32.16)."
+        },
+        "lng": {
+          "type": "number",
+          "description": "Longitude within Saudi Arabia boundaries (34.49 to 55.67)."
+        },
+        "address": {
+          "type": "string",
+          "description": "Optional street or district address.",
+          "maxLength": 240
+        },
+        "fuelTypes": {
+          "type": "array",
+          "description": "Available fuel grades at the station (max 8 items)."
+        },
+        "notes": {
+          "type": "string",
+          "description": "Optional station notes.",
+          "maxLength": 240
+        },
+        "hasPhoto": {
+          "type": "boolean",
+          "description": "Whether the station has an attached cover photo in stationPhotos."
+        },
+        "isActive": {
+          "type": "boolean",
+          "description": "Whether the station is publicly visible on the driver map."
+        },
+        "authorUid": {
+          "type": "string",
+          "description": "UID of the admin who created the station.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last-updated timestamp."
+        }
+      },
+      "required": [
+        "name",
+        "lat",
+        "lng",
+        "fuelTypes",
+        "hasPhoto",
+        "isActive",
+        "authorUid",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "StationPhoto": {
+      "title": "StationPhoto",
+      "description": "Compressed cover photo displayed directly under a gas station title.",
+      "type": "object",
+      "properties": {
+        "stationId": {
+          "type": "string",
+          "description": "Parent gas station document ID.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "imageUrl": {
+          "type": "string",
+          "description": "Compact compressed image Data URL or HTTPS image URL.",
+          "minLength": 1,
+          "maxLength": 160000
+        },
+        "isActive": {
+          "type": "boolean",
+          "description": "Whether the station photo is active and publicly readable."
+        },
+        "authorUid": {
+          "type": "string",
+          "description": "UID of the admin who uploaded the photo.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last-updated timestamp."
+        }
+      },
+      "required": [
+        "stationId",
+        "imageUrl",
+        "isActive",
+        "authorUid",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "StationAd": {
+      "title": "StationAd",
+      "description": "Promotional ad or announcement attached to a specific gas station and also displayed in the global Ads section.",
+      "type": "object",
+      "properties": {
+        "stationId": {
+          "type": "string",
+          "description": "Parent gas station document ID.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "description": "Short headline for the station advertisement.",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "description": {
+          "type": "string",
+          "description": "Optional advertisement details, prices, or offer text.",
+          "maxLength": 500
+        },
+        "imageUrl": {
+          "type": "string",
+          "description": "Optional compressed image Data URL for the ad banner.",
+          "minLength": 1,
+          "maxLength": 160000
+        },
+        "isActive": {
+          "type": "boolean",
+          "description": "Whether the advertisement is publicly visible."
+        },
+        "authorUid": {
+          "type": "string",
+          "description": "UID of the admin who created the ad.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last-updated timestamp."
+        }
+      },
+      "required": [
+        "stationId",
+        "title",
+        "isActive",
+        "authorUid",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "SponsoredAd": {
+      "title": "SponsoredAd",
+      "description": "App-launch sponsored image or video ad managed exclusively by administrators and displayed automatically when opening the app with a close button.",
+      "type": "object",
+      "properties": {
+        "mediaType": {
+          "type": "string",
+          "enum": ["image", "video"],
+          "description": "Whether the sponsored ad displays an image or a video."
+        },
+        "mediaUrl": {
+          "type": "string",
+          "description": "Compressed image Data URL or HTTPS image/video/YouTube URL.",
+          "minLength": 1,
+          "maxLength": 160000
+        },
+        "title": {
+          "type": "string",
+          "description": "Optional short caption for the sponsored ad.",
+          "maxLength": 120
+        },
+        "isActive": {
+          "type": "boolean",
+          "description": "Whether the sponsored ad is currently enabled on app launch."
+        },
+        "authorUid": {
+          "type": "string",
+          "description": "UID of the admin who created the sponsored ad.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last-updated timestamp."
+        }
+      },
+      "required": [
+        "mediaType",
+        "mediaUrl",
+        "isActive",
+        "authorUid",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AdminRecord": {
+      "title": "AdminRecord",
+      "description": "Authorized administrator identity record.",
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "format": "email",
+          "description": "Administrator email address.",
+          "maxLength": 160
+        },
+        "role": {
+          "type": "string",
+          "enum": ["admin"],
+          "description": "Granted administrative role."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        }
+      },
+      "required": ["email", "role", "createdAt"]
+    },
+    "LiveLocationShare": {
+      "title": "LiveLocationShare",
+      "description": "Ephemeral real-time GPS location sharing session accessible strictly by unguessable shareId while active and unexpired.",
+      "type": "object",
+      "properties": {
+        "lat": {
+          "type": "number",
+          "description": "Current live latitude (-90 to 90)."
+        },
+        "lng": {
+          "type": "number",
+          "description": "Current live longitude (-180 to 180)."
+        },
+        "accuracy": {
+          "type": "number",
+          "description": "GPS accuracy radius in meters (0 to 50000)."
+        },
+        "heading": {
+          "type": "number",
+          "description": "Optional movement bearing in degrees (0 to 360)."
+        },
+        "speedKmh": {
+          "type": "number",
+          "description": "Optional speed in km/h (0 to 500)."
+        },
+        "durationMode": {
+          "type": "string",
+          "enum": ["15m", "1h", "3h", "manual"],
+          "description": "Selected share expiration policy."
+        },
+        "isActive": {
+          "type": "boolean",
+          "description": "Whether the live share link is currently active."
+        },
+        "expiresAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Expiration timestamp (optional when durationMode is manual)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last-updated GPS timestamp."
+        }
+      },
+      "required": [
+        "lat",
+        "lng",
+        "accuracy",
+        "durationMode",
+        "isActive",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "LiveShareControl": {
+      "title": "LiveShareControl",
+      "description": "Unreadable private control document holding the sharer's cryptographic ownerKey and rotating proof-of-knowledge nonce.",
+      "type": "object",
+      "properties": {
+        "ownerKey": {
+          "type": "string",
+          "description": "Cryptographic random owner secret kept only on the sharer's device.",
+          "minLength": 32,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "nonce": {
+          "type": "string",
+          "description": "Fresh random challenge nonce sent on each write.",
+          "minLength": 16,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "proof": {
+          "type": "string",
+          "description": "SHA-256 hex digest of ownerKey:nonce proving write authorization.",
+          "minLength": 64,
+          "maxLength": 64,
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the latest authorized owner write."
+        }
+      },
+      "required": ["ownerKey", "nonce", "proof", "createdAt", "updatedAt"]
+    },
+    "SpeedRadar": {
+      "title": "SpeedRadar",
+      "description": "Shared speed camera/radar location managed exclusively by administrators for real-time driver voice alerts.",
+      "type": "object",
+      "properties": {
+        "label": {
+          "type": "string",
+          "description": "Optional short name or road description for the radar.",
+          "maxLength": 120
+        },
+        "lat": {
+          "type": "number",
+          "description": "Radar latitude (-90 to 90)."
+        },
+        "lng": {
+          "type": "number",
+          "description": "Radar longitude (-180 to 180)."
+        },
+        "speedLimitKmh": {
+          "type": "number",
+          "description": "Posted speed limit at the radar in km/h (20 to 180)."
+        },
+        "recommendedSpeedKmh": {
+          "type": "number",
+          "description": "Recommended safe driving speed advised by voice alert in km/h (15 to 175)."
+        },
+        "isActive": {
+          "type": "boolean",
+          "description": "Whether the radar is publicly visible and active for alerts."
+        },
+        "authorUid": {
+          "type": "string",
+          "description": "UID of the admin who created the radar.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last-updated timestamp."
+        }
+      },
+      "required": [
+        "lat",
+        "lng",
+        "speedLimitKmh",
+        "recommendedSpeedKmh",
+        "isActive",
+        "authorUid",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/stations/{stationId}": {
+      "schema": { "$ref": "#/entities/GasStation" },
+      "description": "Publicly readable active Saudi Arabia gas stations managed exclusively by admins."
+    },
+    "/stationPhotos/{stationId}": {
+      "schema": { "$ref": "#/entities/StationPhoto" },
+      "description": "Compressed station cover photo documents keyed by stationId, managed by admins."
+    },
+    "/stationAds/{adId}": {
+      "schema": { "$ref": "#/entities/StationAd" },
+      "description": "Publicly readable active station ads/announcements managed exclusively by admins and linked to parent stations."
+    },
+    "/sponsoredAds/{adId}": {
+      "schema": { "$ref": "#/entities/SponsoredAd" },
+      "description": "Launch-screen sponsored image/video ad managed exclusively by admins and shown automatically when opening the app."
+    },
+    "/admins/{adminId}": {
+      "schema": { "$ref": "#/entities/AdminRecord" },
+      "description": "Authorized administrator UIDs for role verification."
+    },
+    "/liveShares/{shareId}": {
+      "schema": { "$ref": "#/entities/LiveLocationShare" },
+      "description": "Real-time GPS sharing sessions readable only via exact unguessable shareId while active and unexpired; listing is forbidden."
+    },
+    "/liveShareControls/{shareId}": {
+      "schema": { "$ref": "#/entities/LiveShareControl" },
+      "description": "Private unreadable ownerKey documents authorizing updates/revocation on matching /liveShares/{shareId}."
+    },
+    "/speedRadars/{radarId}": {
+      "schema": { "$ref": "#/entities/SpeedRadar" },
+      "description": "Publicly readable active speed radars managed exclusively by administrators."
+    }
+  }
+}
